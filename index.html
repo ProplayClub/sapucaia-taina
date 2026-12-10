@@ -266,7 +266,19 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
 #dayView .day-nav .next-day{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #dayView .day-nav .next-day:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--accent-ink);filter:brightness(.92)}
 #dayView .day-nav .next-day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-</style>
+
+/* V18 — cabeçalho das páginas de matérias. */
+.edital-panel .edital-top{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 16px}
+.edital-panel .edital-top h2{margin:0;text-align:center;min-width:0}
+.edital-panel .edital-top .edital-ref{grid-column:1/-1;text-align:center}
+.edital-panel .edital-top .back{justify-self:start;white-space:nowrap}
+@media(max-width:520px){.edital-panel .edital-top{gap:8px;grid-template-columns:auto minmax(0,1fr)}.edital-panel .edital-top h2{font-size:15px;line-height:1.25}.edital-panel .edital-top .back{font-size:10px;padding:7px 8px;white-space:normal;max-width:130px}}
+/* V19 — conteúdo diário sem quadro externo e navegação sem saltos. */
+ #studySection.daily-study-content{padding:0;border:0;margin:14px 0;background:transparent;box-shadow:none;min-width:0}
+ #studySection.daily-study-content > .field:first-child{margin-top:0}
+ html:has(#dayView:not(.hidden)){overflow-anchor:none;scroll-behavior:auto}
+ .edital-panel .edital-top{display:flex;align-items:center;justify-content:flex-start;gap:0}
+ </style>
 </head>
 <body data-active-profile="taina">
 
@@ -320,14 +332,12 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
   <section class="surface edital-panel hidden" id="editalView" aria-label="Conteúdo programático do edital GCM SAPUCAIA">
    <div class="edital-top">
     <button class="back" id="editalBack" type="button">← VOLTAR AO CRONOGRAMA</button>
-    <h2 id="editalTitle"></h2>
-    <p class="edital-ref" id="editalRef"></p>
    </div>
    <div class="edital-content">
-    <div class="edital-content-title" id="editalContentTitle">CONTEÚDO EXIGIDO NO EDITAL</div>
+    <div class="edital-content-title hidden" id="editalContentTitle">CONTEÚDO EXIGIDO NO EDITAL</div>
     <div id="editalText"></div>
      <div id="editalEditor" class="hidden">
-      <div class="field"><label for="editalPlan">MATÉRIAS E ASSUNTOS</label><textarea id="editalPlan" rows="24" placeholder="Registre os assuntos e a ordem de prioridade desta matéria"></textarea></div>
+      <div class="field"><textarea aria-label="Matérias e assuntos" id="editalPlan" rows="24" placeholder="Registre os assuntos e a ordem de prioridade desta matéria"></textarea></div>
       <div class="actions"><button class="btn" id="saveEditalPlan" type="button">SALVAR CONTEÚDO</button></div>
       <div id="editalFeedback" class="feedback" role="status"></div>
      </div>
@@ -344,7 +354,7 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
     <button id="prevDay" class="back next-day" type="button">← DIA ANTERIOR</button>
     <button id="nextDay" class="back next-day" type="button">PRÓXIMO DIA →</button></div>
    <div class="detailhead"><h2 id="dayTitle"></h2></div>
-   <section class="block" id="studySection"><div class="blockhead"><h3>CONTEÚDO DO DIA</h3></div>
+   <section class="daily-study-content" id="studySection" aria-label="Conteúdo do dia">
     <div class="field"><textarea aria-label="Conteúdo do dia" id="planTopic" rows="4" placeholder="Registre o conteúdo reservado para este dia"></textarea></div>
     <div class="field" style="margin-top:12px;max-width:240px"><label for="studyTime">TEMPO ESTUDADO</label><input type="text" id="studyTime" placeholder="Ex.: 1h30 ou 45min" autocomplete="off" maxlength="18"></div>
     <div class="actions"><button class="btn" id="savePlan" type="button">SALVAR CONTEÚDO</button><button class="btn green" id="completeStudy" type="button">FINALIZAR ESTUDO</button></div>
@@ -595,14 +605,12 @@ let selectedEdital=null;
  function openEdital(id){if(!canView())return;
   if(!Object.prototype.hasOwnProperty.call(editalMeta,id))return;
   if(id==='redacao'){show('essay');window.scrollTo({top:0,behavior:'auto'});return;}
-  const [title,ref]=editalMeta[id];
-  $('editalTitle').textContent=title;
-  $('editalRef').textContent=ref;
   selectedEdital=id;
   const content=$('editalText');
   content.replaceChildren();
   const isEssay=id==='redacao';
-  $('editalContentTitle').textContent=isEssay?'CONTEÚDO EXIGIDO NO EDITAL':'CONTEÚDO DE ESTUDO';
+  $('editalContentTitle').textContent=isEssay?'CONTEÚDO EXIGIDO NO EDITAL':'';
+  $('editalContentTitle').classList.toggle('hidden',!isEssay);
   $('editalEditor').classList.toggle('hidden',isEssay);
   content.classList.toggle('hidden',!isEssay);
   $('editalFeedback').textContent='';
@@ -816,8 +824,15 @@ document.querySelectorAll('[data-month]').forEach(b=>b.addEventListener('click',
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
 $('calendarMonth').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(b&&!b.disabled)openDay(b.dataset.day)});
 $('backMonth').addEventListener('click',()=>openMonth(month));
-$('prevDay').addEventListener('click',()=>{const prev=previousScheduledDay(selected);if(prev){openDay(prev);$('dayView').scrollIntoView({block:'start'});}});
-$('nextDay').addEventListener('click',()=>{const next=nextScheduledDay(selected);if(next){openDay(next);$('dayView').scrollIntoView({block:'start'});}});
+ // Troca de dia sem deslocar automaticamente a página.
+ function navigateDayKeepingScroll(d){
+  if(!d)return;
+  const x=window.scrollX,y=window.scrollY;
+  openDay(d);
+  window.scrollTo({left:x,top:y,behavior:'instant'});
+ }
+ $('prevDay').addEventListener('click',()=>navigateDayKeepingScroll(previousScheduledDay(selected)));
+ $('nextDay').addEventListener('click',()=>navigateDayKeepingScroll(nextScheduledDay(selected)));
 $('applyHours').addEventListener('click',()=>{if(!own())return;
  const input=$('adjustHours'),n=Number(input.value),m=metrics();
  if(!input.value||!Number.isFinite(n)||n<=0||Math.round(n*4)!==n*4){$('adjustHoursFeedback').textContent='INFORME HORAS VÁLIDAS (PASSOS DE 15 MINUTOS)';return}
