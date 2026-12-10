@@ -274,20 +274,20 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
 .edital-panel .edital-top .back{justify-self:start;white-space:nowrap}
 @media(max-width:520px){.edital-panel .edital-top{gap:8px;grid-template-columns:auto minmax(0,1fr)}.edital-panel .edital-top h2{font-size:15px;line-height:1.25}.edital-panel .edital-top .back{font-size:10px;padding:7px 8px;white-space:normal;max-width:130px}}
 /* V19 — conteúdo diário sem quadro externo e navegação sem saltos. */
- #studySection.daily-study-content{padding:0;border:0;margin:14px 0;background:transparent;box-shadow:none;min-width:0}
+ #studySection.daily-study-content,#generalContentSection.daily-study-content{padding:0;border:0;margin:14px 0;background:transparent;box-shadow:none;min-width:0}
  #studySection.daily-study-content > .field:first-child{margin-top:0}
  html:has(#dayView:not(.hidden)){overflow-anchor:none;scroll-behavior:auto}
  .edital-panel .edital-top{display:flex;align-items:center;justify-content:flex-start;gap:0}
  
-/* V20: cores das materias independentes da cor do perfil */
-.right .subject-link[data-edital="pt"]{--subject-accent:#397fc5;--subject-soft:#e5eff8;}
-.right .subject-link[data-edital="mrl"]{--subject-accent:#dc852f;--subject-soft:#faecdE;}
-.right .subject-link[data-edital="leg"]{--subject-accent:#c34242;--subject-soft:#f7e5e5;}
-.right .subject-link[data-edital="inf"]{--subject-accent:#c7a62d;--subject-soft:#f7f1d8;}
-.right .subject-link[data-edital="esp"]{--subject-accent:#398558;--subject-soft:#e3f0e8;}
+/* V21: barras por materia e destaque translucido no hover e na selecao */
+.right .subject-link[data-edital="pt"]{--subject-accent:#397fc5;--subject-overlay:rgba(57, 127, 197, 0.16);}
+.right .subject-link[data-edital="mrl"]{--subject-accent:#dc852f;--subject-overlay:rgba(220, 133, 47, 0.16);}
+.right .subject-link[data-edital="leg"]{--subject-accent:#c34242;--subject-overlay:rgba(195, 66, 66, 0.16);}
+.right .subject-link[data-edital="inf"]{--subject-accent:#c7a62d;--subject-overlay:rgba(199, 166, 45, 0.16);}
+.right .subject-link[data-edital="esp"]{--subject-accent:#398558;--subject-overlay:rgba(57, 133, 88, 0.16);}
+.right .subject-link{background:#f9f9fa;border-color:#e1e1e4;color:#28282d;}
 .right .subject-link::before{background:var(--subject-accent);}
-.right .subject-link:not(.active):hover{background:#f9f9fa;border-color:#e1e1e4;color:#28282d;}
-.right .subject-link.active,.right .subject-link.active:hover{background:var(--subject-soft);border-color:var(--subject-accent);color:#28282d;}
+.right .subject-link:hover,.right .subject-link.active,.right .subject-link.active:hover{background:#f9f9fa;background-image:linear-gradient(var(--subject-overlay),var(--subject-overlay));border-color:var(--subject-accent);color:#28282d;text-decoration:none!important;}
 .right .subject-link:focus-visible{outline-color:var(--subject-accent);}
 </style>
 </head>
@@ -372,7 +372,7 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
     <div id="studyFeedback" class="feedback" role="status"></div>
 
    </section>
-   <section class="block hidden" id="generalContentSection"><div class="blockhead"><h3>SIMULADO GERAL</h3></div>
+   <section class="daily-study-content hidden" id="generalContentSection" aria-label="Simulado geral"><div class="blockhead"><h3>SIMULADO GERAL</h3></div>
     <div class="field"><textarea aria-label="Conteúdo do simulado geral" id="generalTopic" rows="4" placeholder="Registre o conteúdo acumulado reservado para este simulado geral"></textarea></div>
     <div class="actions"><button class="btn" id="saveGeneralTopic" type="button">SALVAR CONTEÚDO</button></div>
     <div id="generalFeedback" class="feedback" role="status"></div>
