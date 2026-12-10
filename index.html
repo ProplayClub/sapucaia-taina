@@ -312,6 +312,20 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
 }
 @media(max-width:350px){.statsbar .headsubject{grid-template-columns:repeat(3,minmax(0,1fr))}.day{min-height:47px}.day small{font-size:7px}.calgrid{gap:3px}.left .month-tab{font-size:10px}.quizrow .subjectname{font-size:9px}}
 
+
+/* V27 — painel de planejamento, sem alteração nos demais painéis. */
+.private-disabled.admin-stats [data-view=planning]{display:flex}
+#planningView .plan-table-wrap{overflow-x:auto;max-width:100%;margin-top:6px}
+#planningView .plan-performance{min-width:370px}
+#planningView .plan-performance th:first-child{min-width:110px}
+#planningView .plan-section h3{overflow-wrap:anywhere}
+#planningView .plan-kpi strong{overflow-wrap:anywhere}
+#planningView .plan-list{padding-left:19px;margin:8px 0 0;font-size:13px;line-height:1.65}
+#planningView .plan-date-list{font-size:13px;line-height:1.65;margin:8px 0 12px}
+#planningView .plan-date-list strong{display:block;margin-top:7px}
+#planningView .plan-track .plan-fill{transition:none}
+@media(max-width:790px){#planningView .planning-content{padding:9px;gap:10px}#planningView .plan-section{padding:10px}#planningView .plan-kpi{padding:8px}#planningView .plan-kpi strong{font-size:19px}#planningView .plan-kpi span{font-size:10px}#planningView .plan-line{font-size:12px;gap:5px}#planningView .plan-fact{gap:8px;line-height:1.4}#planningView .plan-performance{font-size:11px}#planningView .plan-performance th{font-size:9px}}
+
 </style>
 </head>
 <body data-active-profile="taina">
@@ -445,15 +459,10 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
    <div class="tablewrap"><table class="history"><thead><tr><th>DATA</th><th>ATIVIDADE</th><th>ESTUDO</th><th>QUESTÕES</th><th>ACERTOS</th></tr></thead><tbody id="historyBody"></tbody></table></div>
   </section>
      <section class="surface hidden" id="planningView">
-    <div class="panelhead"><h2>PLANEJAMENTO</h2><small>PROVA 28/02/2027 • INQC</small></div>
-    <div class="planning-content">
-     <div class="plan-section"><h3>DISTRIBUIÇÃO DO TEMPO POR MATÉRIA</h3><div class="plan-bars" id="planningBars"></div><div class="plan-fact" style="margin-top:12px"><strong>TOTAL PLANEJADO</strong><strong id="planningTotal">A definir</strong></div><p class="plan-note">A distribuição por matéria será definida no planejamento específico deste perfil.</p></div>
-     <div class="plan-section"><h3>ACOMPANHAMENTO DO ESTUDO</h3><div class="plan-cards" id="planningProgressCards"></div><div class="plan-track plan-progress" role="progressbar" aria-label="Progresso dos dias de estudo concluídos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="planningProgress"><div class="plan-fill" id="planningProgressFill" style="width:0%"></div></div><p class="plan-note" id="planningProgressNote"></p></div>
-     <div class="plan-section"><h3>CALENDÁRIO E METAS</h3><div class="plan-facts" id="planningCalendar"></div><p class="plan-note">Início dos estudos: 14/12/2026. Prova em 28/02/2027.</p></div>
-     <div class="plan-section"><h3>ESTRUTURA DA PROVA</h3><div class="plan-facts"><div class="plan-fact"><span>Conhecimentos gerais</span><strong>30 questões • peso 1 • 30 pontos</strong></div><div class="plan-fact"><span>Conhecimentos específicos</span><strong>20 questões • peso 2 • 40 pontos</strong></div><div class="plan-fact"><span>Total</span><strong>50 questões • 70 pontos</strong></div></div><div class="plan-weights" aria-label="Distribuição da pontuação"><span style="width:42.857%"></span><span style="width:57.143%"></span></div><div class="plan-legend"><span>Gerais: 42,9%</span><span>Específicos: 57,1%</span></div><p class="plan-note">Edital 01/2026, item 8.8.</p></div>
-     <div class="plan-section"><h3>DESEMPENHO POR MATÉRIA</h3><table class="plan-performance"><thead><tr><th>MATÉRIA</th><th>QUESTÕES</th><th>ACERTOS</th><th>%</th></tr></thead><tbody id="planningPerformance"></tbody></table><p class="plan-note">Resultados efetivos dos simulados, já descontados os ajustes. Não há registro de horas por matéria: o tempo real é registrado por dia.</p></div>
-    </div>
-   </section>
+ <div class="panelhead"><h2>PLANEJAMENTO</h2><small>PROVA 28/02/2027 • INQC</small></div>
+ <div class="planning-content" id="planningContent"></div>
+</section>
+
 <section class="surface hidden" id="backupView"><div class="panelhead"><h2>SALVAR</h2></div><div class="content">
    <div class="block"><h3>ARQUIVOS DE REGISTRO</h3>
     <div class="exportrow"><button type="button" class="btn green" id="exportJson">BAIXAR BACKUP JSON</button><button type="button" class="btn" id="exportCsv">BAIXAR REGISTROS CSV</button></div>
@@ -586,34 +595,50 @@ function metrics(data=state){
  const minutes=Math.max(0,grossMinutes-Math.round(hoursDeduct*60));return {hours:minutes/60,minutes,q,c,per};
 }
 
- // Planejamento de fevereiro — meta diária de teoria e simulado.
- const planningSubjects=subjects.map((s,i)=>({id:s.id,label:s.short,color:['#397fc5','#dc852f','#c34242','#c7a62d','#398558'][i]}));
-
-
-
-
-
-
-
- function renderPlanning(){
-   const m=metrics();
-
-  const completed=[...STUDY].filter(d=>state.days[d]?.studied).length;
-  const activeMinutes=Object.entries(state.days).reduce((a,[date,day])=>a+(day.studied&&(recordedStudyDate(date)||validStudyMinutes(day.studyMinutes))?studyMinutes(date,day):0),0);
-   const planned=STUDY.size;const progress=planned?100*completed/planned:0;
-  const pct=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
-  const label=s=>`<span class="plan-label"><span class="plan-swatch" style="background:${s.color}"></span>${s.label}</span>`;
-   $('planningBars').innerHTML=planningSubjects.map(s=>`<div class="plan-line">${label(s)}<strong>A definir</strong></div>`).join('');
-   $('planningTotal').textContent='A definir';
-   const cards=[['Horas líquidas registradas',formatStudyMinutes(m.minutes),'Estudo efetivamente registrado'],['Dias concluídos',`${completed} / ${planned}`,'Dias de estudo'],['Dias de estudo restantes',String(planned-completed),'Dezembro a fevereiro'],['Simulados gerais realizados',`${[...GENERAL].filter(d=>state.days[d]?.quizzes?.length).length} / ${GENERAL.size}`,'Dias exclusivos'],['Simulados pré-prova realizados',`${[...FINAL].filter(d=>state.days[d]?.quizzes?.length).length} / ${FINAL.size}`,'Reta final'],['Questões / acertos',`${fmt(m.q)} / ${fmt(m.c)}`,m.q?`${pct(m.c/m.q*100)} de acertos`:'Nenhuma questão registrada']];
-  $('planningProgressCards').innerHTML=cards.map(([name,val,detail])=>`<div class="plan-kpi"><span>${name}</span><strong>${val}</strong><small>${detail}</small></div>`).join('');
-  $('planningProgressFill').style.width=Math.min(100,progress)+'%';$('planningProgress').setAttribute('aria-valuenow',String(Math.min(100,Math.round(progress))));
-   $('planningProgressNote').textContent=`${pct(progress)} dos dias de estudo concluídos. ${completed} de ${planned} dias.`;
-   const facts=[['Dias de estudo ativo',String(STUDY.size)],['Simulados diários nos dias de estudo',String(STUDY.size)],['Simulados gerais',String(GENERAL.size)],['Simulados pré-prova',String(FINAL.size)],['Total de dias exclusivos de simulado',String(GENERAL.size+FINAL.size)],['Dias de descanso',String(REST.size)],['Prova objetiva','28/02/2027']];
-  $('planningCalendar').innerHTML=facts.map(([name,val])=>`<div class="plan-fact"><span>${name}</span><strong>${val}</strong></div>`).join('');
-  const performance=planningSubjects.map(s=>({label:label(s),...m.per[s.id]}));if(m.per.legacy.q)performance.push({label:'Sem divisão',...m.per.legacy});performance.push({label:'TOTAL',q:m.q,c:m.c});
-  $('planningPerformance').innerHTML=performance.map(s=>`<tr><td>${s.label}</td><td>${fmt(s.q)}</td><td>${fmt(s.c)}</td><td>${s.q?pct(s.c/s.q*100):'—'}</td></tr>`).join('');
- }
+ // V27 — planejamento individual e coletivo, somente leitura.
+const planningSubjects=subjects.map((s,i)=>({...s,label:s.short,color:['#397fc5','#dc852f','#c34242','#c7a62d','#398558'][i],monthly:[[6,10,9],[4,8,6],[2,2,3],[0,4,2],[6,16,16]][i]}));
+function renderPlanning(){
+ const personal=own(), group=activeProfile!=='andre', remote=!personal&&sessionReady&&admin?profileStats[activeProfile]:null;
+ const m=personal?metrics():remote===EMPTY_STATS?null:remote; const planned=STUDY.size;
+ const pct=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+ const label=s=>`<span class="plan-label"><span class="plan-swatch" style="background:${s.color}"></span>${s.label}</span>`;
+ const sum=a=>a.reduce((x,y)=>x+y,0);const hours=group?sum(planningSubjects.map(s=>sum(s.monthly))):null;
+ const daily=group?2:null, quizMin=group?30:null;
+ const dash='—', def='A DEFINIR'; const num=n=>n==null?dash:fmt(n);
+ const knownEmpty=!personal&&remote===EMPTY_STATS;
+ const hasQuiz=d=>!!state.days[d]?.quizzes?.some(q=>q.entries?.some(e=>e.questions>0));
+ const count=(set,fn)=>personal?[...set].filter(fn).length:null;
+ const completed=count(STUDY,d=>!!state.days[d]?.studied), dailyDone=count(STUDY,hasQuiz), both=count(STUDY,d=>!!state.days[d]?.studied&&hasQuiz(d)), generalDone=count(GENERAL,hasQuiz), finalDone=count(FINAL,hasQuiz);
+ const progress=completed==null?null:100*completed/planned;
+ const ratio=(n,total)=>n==null?dash:`${n} / ${total}`;
+ const section=(title,content)=>`<section class="plan-section"><h3>${title}</h3>${content}</section>`;
+ const note=t=>`<p class="plan-note">${t}</p>`;
+ const facts=rows=>`<div class="plan-facts">${rows.map(([k,v])=>`<div class="plan-fact"><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>`;
+ const table=(headers,rows)=>`<div class="plan-table-wrap" tabindex="0" aria-label="Tabela; deslize se necessário"><table class="plan-performance"><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ const track=(val,color)=>`<div class="plan-track"><div class="plan-fill" style="width:${val}%;background:${color}"></div></div>`;
+ const bar=(s,text,val)=>`<div><div class="plan-line">${label(s)}<strong>${text}</strong></div>${val==null?'':track(val,s.color)}</div>`;
+ const list=items=>`<ul class="plan-list">${items.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ const countMonth=prefix=>[...STUDY].filter(d=>d.startsWith(prefix)).length;
+ const dateList=(set,prefix)=>[...set].filter(d=>d.startsWith(prefix)).sort().map(d=>d.slice(-2)).join(', ');
+ const monthKeys=['2026-12','2027-01','2027-02'];const monthNames=['DEZEMBRO DE 2026','JANEIRO DE 2027','FEVEREIRO DE 2027'];
+ const cards=[['Horas planejadas de conteúdo',group?'94h':def,'Meta de conteúdos'],['Horas planejadas com simulados diários',group?'117h30':def,'Exclui simulados gerais e pré-prova'],['Horas efetivamente registradas',m?formatStudyMinutes(m.minutes):dash,'Total líquido dos registros; sem estimar duração de simulados'],['Dias de estudo concluídos',ratio(completed,planned),'Estudo finalizado'],['Dias de estudo restantes',completed==null?dash:String(planned-completed),'Dias programados não concluídos'],['Dias com estudo e simulado concluídos',ratio(both,planned),'As duas atividades registradas'],['Progresso dos dias de estudo',progress==null?dash:pct(progress),'Dias de estudo concluídos / dias planejados'],['Simulados diários realizados',ratio(dailyDone,planned),'Dias com simulado registrado'],['Simulados gerais realizados',ratio(generalDone,GENERAL.size),'Dias com simulado registrado'],['Simulados pré-prova realizados',ratio(finalDone,FINAL.size),'Dias com simulado registrado'],['Questões resolvidas',num(m?.q),'Total líquido'],['Total de acertos',num(m?.c),'Total líquido'],['Total de erros',m?num(m.q-m.c):dash,'Questões menos acertos'],['Percentual de acertos geral',m?.q?pct(m.c/m.q*100):dash,'Acertos / questões']];
+ const perRows=planningSubjects.map(s=>{const q=personal?m.per[s.id].q:m?m[s.id]:null;const c=personal?m.per[s.id].c:null;return [label(s),num(q),num(c),q!=null&&c!=null?num(q-c):dash,q&&c!=null?pct(c/q*100):dash]});
+ if((personal?m.per.legacy.q:remote?.legacy)>0){const q=personal?m.per.legacy.q:remote.legacy,c=personal?m.per.legacy.c:null;perRows.push(['Sem divisão',num(q),num(c),c==null?dash:num(q-c),c!=null?pct(c/q*100):dash])}
+ perRows.push(['TOTAL',num(m?.q),num(m?.c),m?num(m.q-m.c):dash,m?.q?pct(m.c/m.q*100):dash]);
+ let sections=[];
+ sections.push(section('Perfil e informações do concurso',facts([['Candidato',PROFILE_NAMES[activeProfile]],['Planejamento',group?'Coletivo — Jéssica, Fabiano, Tainá e Eloísa':'Individual — André'],['Atualização','10/12/2026'],['Concurso','Guarda Municipal de Sapucaia do Sul/RS'],['Edital','01/2026'],['Banca','INQC'],['Início dos estudos','14/12/2026'],['Prova objetiva','28/02/2027'],['Tempo de prova','3 horas'],['Total de questões','50'],['Pontuação máxima','70 pontos'],['Pontuação mínima','35 pontos'],['Critério','Não zerar nenhuma disciplina']])+(group?'':note('Planejamento independente, considerando a base de concursos anteriores e a preparação para o TRT4. Distribuição definitiva de horas ainda não aprovada.'))));
+ sections.push(section('Acompanhamento individual',`<div class="plan-cards">${cards.map(([k,v,d])=>`<div class="plan-kpi"><span>${k}</span><strong>${v}</strong><small>${d}</small></div>`).join('')}</div>`+(progress==null?'':`<div class="plan-track plan-progress" role="progressbar" aria-label="Progresso dos dias de estudo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress.toFixed(2)}"><div class="plan-fill" style="width:${progress}%"></div></div>`)+note(personal?'Os resultados são calculados a partir dos registros individuais, descontados os ajustes. Um dia com estudo concluído não implica simulado concluído. Cada contador de simulados representa dias com pelo menos um registro, sem duplicar datas.':knownEmpty?'O Firebase confirmou que ainda não existe um resumo deste perfil. Os indicadores permanecem indisponíveis até a publicação de registros.':'Consulta administrativa: apenas os totais compartilhados estão disponíveis. Campos com — dependem de dados privados ou ainda não sincronizados; o titular pode consultá-los no próprio site.')));
+ sections.push(section('Distribuição do tempo por matéria',`<div class="plan-bars">${planningSubjects.map(s=>bar(s,group?`${sum(s.monthly)}h · ${pct(sum(s.monthly)/hours*100)}`:def,group?sum(s.monthly)/hours*100:null)).join('')}</div>`+facts([['TOTAL DE CONTEÚDO',group?'94h · 100%':def]])+note(group?'Percentuais arredondados individualmente; a soma pode variar 0,01 ponto percentual.':'A distribuição do André será inserida após aprovação do planejamento individual.')));
+ sections.push(section('Distribuição mensal das horas',table(['MATÉRIA','DEZ','JAN','FEV','TOTAL'],[...planningSubjects.map(s=>[label(s),...s.monthly.map(h=>group?h+'h':def),group?sum(s.monthly)+'h':def]),['TOTAL',...[0,1,2].map(i=>group?sum(planningSubjects.map(s=>s.monthly[i]))+'h':def),group?'94h':def]])));
+ sections.push(section('Carga horária diária e total',facts([['Estudo de conteúdos por dia',group?'2h':def],['Simulado diário e correção',group?'30min':def],['Carga diária total',group?'2h30':def],['Estudo de conteúdos',group?'94h':def],['Simulados diários e correções',group?'23h30':def],['TOTAL PLANEJADO',group?'117h30':def],['Simulados gerais e pré-prova','A definir separadamente']])+note(group?'Os 30 minutos de simulado são adicionais às 2 horas de estudo. Em Raciocínio Lógico e Matemática, as 18h incluem 12h de teoria e 6h de exercícios orientados. O total não inclui os 10 simulados gerais nem os 6 pré-prova.':'As cargas horárias do grupo não se aplicam ao planejamento individual do André.')));
+ sections.push(section('Calendário e metas',facts([['Dias de estudo em dezembro',countMonth(monthKeys[0])],['Dias de estudo em janeiro',countMonth(monthKeys[1])],['Dias de estudo em fevereiro',countMonth(monthKeys[2])],['Total de dias de estudo',planned],['Simulados diários',planned],['Simulados gerais cumulativos',GENERAL.size],['Simulados pré-prova',FINAL.size],['Dias exclusivos de simulados',GENERAL.size+FINAL.size],['Dias de descanso',REST.size],['Dia de prova',1],['TOTAL DE DIAS',planned+GENERAL.size+FINAL.size+REST.size+1]])+note('Período de 14/12/2026 a 28/02/2027; os dias 01 a 13 de dezembro não integram o planejamento.')));
+ sections.push(section('Calendário definitivo',monthKeys.map((k,i)=>`<div class="plan-date-list"><strong>${monthNames[i]}</strong>Estudo: ${dateList(STUDY,k)}.<br>Simulados gerais: ${dateList(GENERAL,k)}.${dateList(REST,k)?`<br>Descanso: ${dateList(REST,k)}.`:''}${dateList(FINAL,k)?`<br>Simulados pré-prova: ${dateList(FINAL,k)}.<br>Prova objetiva: 28.`:''}</div>`).join('')));
+ sections.push(section('Evolução dos simulados gerais',table(['DATA','ESTUDO ACUMULADO','COBERTURA PLANEJADA'],[...[...GENERAL].sort().map(d=>{const h=[...STUDY].filter(s=>s<d).length*2;return [datePt(d),group?h+'h':def,group?pct(h/94*100):def]}),['TOTAL',group?'94h':def,group?'100%':def]])+note('Simulados cumulativos: contemplam todos os conteúdos estudados anteriormente. Os percentuais são de cobertura planejada, não de conteúdo efetivamente concluído.')));
+ sections.push(section('Estrutura da prova objetiva',table(['MATÉRIA','QUESTÕES','PESO','PONTOS','IMPORTÂNCIA'],[...planningSubjects.map(s=>[label(s),s.questions,s.weight,s.questions*s.weight,pct(s.questions*s.weight/70*100)]),['TOTAL',50,'—',70,'100%']])+`<div class="plan-bars" style="margin-top:14px">${planningSubjects.map(s=>bar(s,pct(s.questions*s.weight/70*100),s.questions*s.weight/70*100)).join('')}</div>`+note('Conhecimentos Específicos e Português representam juntos 78,57% da pontuação.')));
+ sections.push(section('Desempenho por matéria',table(['MATÉRIA','QUESTÕES','ACERTOS','ERROS','%'],perRows)+note('Resultados líquidos dos simulados. O sistema registra tempo por dia, não por disciplina; não há estimativa de horas reais por matéria. — indica dado indisponível ou percentual sem questões.')));
+ sections.push(section('Estratégia de preparação',list(['Cobertura integral dos conteúdos previstos no edital.','Prioridade para Conhecimentos Específicos e Português.','Materiais direcionados ao padrão da banca INQC.','PDFs de estudo completos, didáticos e auditados.','Simulados diários dos conteúdos estudados.','Simulados gerais cumulativos.','Simulados completos na última semana.','Revisões direcionadas conforme os erros individuais.','Legislação conforme a redação aplicável à publicação do edital, em 09/12/2026.','Preservação dos dias de descanso.','Objetivo de alcançar uma classificação competitiva, não apenas a nota mínima.'])));
+ $('planningContent').innerHTML=sections.join('');
+}
 function totalsFor(data){
  const m=metrics(data), integer=n=>Math.max(0,Math.round(Number(n)||0));
  const r={minutes:integer(m.minutes),q:integer(m.q),c:integer(m.c)};
@@ -632,7 +657,7 @@ function renderTop(){
  $('sumHours').textContent=m?formatStudyMinutes(m.minutes):'—';$('sumQuestions').textContent=m?fmt(m.q):'—';$('sumCorrect').textContent=m?fmt(m.c):'—';$('sumEssays').textContent=formatStudyMinutes(personal?essayMinutes(state):0);
  $('subjectTotals').innerHTML=subjects.map(s=>`<div class="mini-subject">${s.short} <span>${m?fmt(m[s.id]):'—'}</span></div>`).join('')+(m?.legacy?`<div class="mini-subject">SEM DIVISÃO <span>${fmt(m.legacy)}</span></div>`:'');
  if(personal&&view==='adjust')renderAdjustments();
- if(personal&&view==='planning')renderPlanning();
+ if((personal||visiting)&&view==='planning')renderPlanning();
 }
 
  // Conteúdos programáticos serão inseridos após a auditoria do Anexo II.
@@ -667,7 +692,7 @@ let selectedEdital=null;
 }
 
 function paintMenu(){document.querySelectorAll('.menu-item').forEach(b=>{const on=b.dataset.profile?b.dataset.profile===activeProfile:b.dataset.month?(['calendar','day'].includes(view)&&b.dataset.month===month):b.dataset.view===view;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))})}
-function show(v){if(v==='essay'||(['history','planning','backup','adjust'].includes(v)&&!own())||(!canView()&&v!=='calendar'))v='calendar';view=v;if(v!=='edital')document.querySelectorAll('.subject-link.active').forEach(b=>b.classList.remove('active'));['calendar','day','history','planning','backup','essay','adjust','edital'].forEach(x=>$(x+'View').classList.toggle('hidden',v!==x));paintMenu();if(v==='calendar')renderMonth();if(v==='history')renderHistory();if(v==='essay')renderEssays();renderTop()}
+function show(v){if(v==='essay'||(['history','backup','adjust'].includes(v)&&!own())||(!canView()&&v!=='calendar'))v='calendar';view=v;if(v!=='edital')document.querySelectorAll('.subject-link.active').forEach(b=>b.classList.remove('active'));['calendar','day','history','planning','backup','essay','adjust','edital'].forEach(x=>$(x+'View').classList.toggle('hidden',v!==x));paintMenu();if(v==='calendar')renderMonth();if(v==='history')renderHistory();if(v==='essay')renderEssays();renderTop()}
 const MONTHS={'2026-12':'DEZEMBRO 2026','2027-01':'JANEIRO 2027','2027-02':'FEVEREIRO 2027'};
 function openMonth(m){if(!MONTHS[m])return;month=m;selected=null;show('calendar')}
  function renderMonth(){const [y,m]=month.split('-').map(Number),last=new Date(y,m,0).getDate(),first=new Date(y,m-1,1).getDay();
@@ -839,7 +864,7 @@ function refreshAccess(){
  document.body.dataset.activeProfile=activeProfile;
  renderTop();
 }
-function switchProfile(p){if(!sessionReady||!PROFILE_NAMES[p]||(!admin&&p!==SITE_ROLE))return;activeProfile=p;selected=null;refreshAccess();show('calendar');}
+function switchProfile(p){if(!sessionReady||!PROFILE_NAMES[p]||(!admin&&p!==SITE_ROLE))return;const keepPlanning=view==='planning';activeProfile=p;selected=null;refreshAccess();show(keepPlanning?'planning':'calendar');}
 function sendGroupText(key,value,feedback,id){
  if(!groupEdit())return;
  const btn=$({planTopic:'savePlan',generalTopic:'saveGeneralTopic',editalPlan:'saveEditalPlan'}[id]);btn.disabled=true;$(feedback).textContent='SALVANDO NO FIREBASE...';
