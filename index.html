@@ -278,7 +278,18 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
  #studySection.daily-study-content > .field:first-child{margin-top:0}
  html:has(#dayView:not(.hidden)){overflow-anchor:none;scroll-behavior:auto}
  .edital-panel .edital-top{display:flex;align-items:center;justify-content:flex-start;gap:0}
- </style>
+ 
+/* V20: cores das materias independentes da cor do perfil */
+.right .subject-link[data-edital="pt"]{--subject-accent:#397fc5;--subject-soft:#e5eff8;}
+.right .subject-link[data-edital="mrl"]{--subject-accent:#dc852f;--subject-soft:#faecdE;}
+.right .subject-link[data-edital="leg"]{--subject-accent:#c34242;--subject-soft:#f7e5e5;}
+.right .subject-link[data-edital="inf"]{--subject-accent:#c7a62d;--subject-soft:#f7f1d8;}
+.right .subject-link[data-edital="esp"]{--subject-accent:#398558;--subject-soft:#e3f0e8;}
+.right .subject-link::before{background:var(--subject-accent);}
+.right .subject-link:not(.active):hover{background:#f9f9fa;border-color:#e1e1e4;color:#28282d;}
+.right .subject-link.active,.right .subject-link.active:hover{background:var(--subject-soft);border-color:var(--subject-accent);color:#28282d;}
+.right .subject-link:focus-visible{outline-color:var(--subject-accent);}
+</style>
 </head>
 <body data-active-profile="taina">
 
@@ -361,8 +372,8 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
     <div id="studyFeedback" class="feedback" role="status"></div>
 
    </section>
-   <section class="block hidden" id="generalContentSection"><div class="blockhead"><h3>CONTEÚDO SIMULADO GERAL</h3></div>
-    <div class="field"><label for="generalTopic">MATÉRIAS E ASSUNTOS</label><textarea id="generalTopic" rows="4" placeholder="Registre o conteúdo acumulado reservado para este simulado geral"></textarea></div>
+   <section class="block hidden" id="generalContentSection"><div class="blockhead"><h3>SIMULADO GERAL</h3></div>
+    <div class="field"><textarea aria-label="Conteúdo do simulado geral" id="generalTopic" rows="4" placeholder="Registre o conteúdo acumulado reservado para este simulado geral"></textarea></div>
     <div class="actions"><button class="btn" id="saveGeneralTopic" type="button">SALVAR CONTEÚDO</button></div>
     <div id="generalFeedback" class="feedback" role="status"></div>
 
@@ -630,7 +641,7 @@ let selectedEdital=null;
 }
 
 function paintMenu(){document.querySelectorAll('.menu-item').forEach(b=>{const on=b.dataset.profile?b.dataset.profile===activeProfile:b.dataset.month?(['calendar','day'].includes(view)&&b.dataset.month===month):b.dataset.view===view;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))})}
-function show(v){if(v==='essay'||(['history','planning','backup','adjust'].includes(v)&&!own())||(!canView()&&v!=='calendar'))v='calendar';view=v;['calendar','day','history','planning','backup','essay','adjust','edital'].forEach(x=>$(x+'View').classList.toggle('hidden',v!==x));paintMenu();if(v==='calendar')renderMonth();if(v==='history')renderHistory();if(v==='essay')renderEssays();renderTop()}
+function show(v){if(v==='essay'||(['history','planning','backup','adjust'].includes(v)&&!own())||(!canView()&&v!=='calendar'))v='calendar';view=v;if(v!=='edital')document.querySelectorAll('.subject-link.active').forEach(b=>b.classList.remove('active'));['calendar','day','history','planning','backup','essay','adjust','edital'].forEach(x=>$(x+'View').classList.toggle('hidden',v!==x));paintMenu();if(v==='calendar')renderMonth();if(v==='history')renderHistory();if(v==='essay')renderEssays();renderTop()}
 const MONTHS={'2026-12':'DEZEMBRO 2026','2027-01':'JANEIRO 2027','2027-02':'FEVEREIRO 2027'};
 function openMonth(m){if(!MONTHS[m])return;month=m;selected=null;show('calendar')}
  function renderMonth(){const [y,m]=month.split('-').map(Number),last=new Date(y,m,0).getDate(),first=new Date(y,m-1,1).getDay();
