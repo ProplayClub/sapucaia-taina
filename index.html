@@ -261,6 +261,12 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
 .day.rest small{color:#85858d;font-size:9px;letter-spacing:.15px}
 .day.general small,.day.final small{font-size:9px;max-width:100%;overflow-wrap:normal;line-height:1.12;padding:0 2px}
 @media(max-width:430px){.day.general small,.day.final small,.day.rest small{font-size:7px;letter-spacing:0}}
+
+/* V16 — identidade do perfil no estudo diário e na navegação. */
+#dayView #dayTag.study-tag{color:var(--accent);background:#242426;border-color:var(--accent)}
+#dayView .day-nav .next-day{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#dayView .day-nav .next-day:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--accent-ink);filter:brightness(.92)}
+#dayView .day-nav .next-day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body data-active-profile="taina">
@@ -341,7 +347,7 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
    <div class="detailhead"><h2 id="dayTitle"></h2><span id="dayTag" class="tag"></span></div>
    <p class="hint" id="dayHint"></p>
    <section class="block" id="studySection"><div class="blockhead"><h3>CONTEÚDO DO DIA</h3></div>
-    <div class="field"><label for="planTopic">MATÉRIAS E ASSUNTOS</label><textarea id="planTopic" rows="4" placeholder="Registre o conteúdo reservado para este dia"></textarea></div>
+    <div class="field"><textarea aria-label="Conteúdo do dia" id="planTopic" rows="4" placeholder="Registre o conteúdo reservado para este dia"></textarea></div>
     <div class="field" style="margin-top:12px;max-width:240px"><label for="studyTime">TEMPO ESTUDADO</label><input type="text" id="studyTime" placeholder="Ex.: 1h30 ou 45min" autocomplete="off" maxlength="18"></div>
     <div class="actions"><button class="btn" id="savePlan" type="button">SALVAR CONTEÚDO</button><button class="btn green" id="completeStudy" type="button">FINALIZAR ESTUDO</button></div>
     <div id="studyFeedback" class="feedback" role="status"></div>
@@ -629,7 +635,7 @@ function nextScheduledDay(d){if(!d)return null;return [...new Set([...STUDY,...G
 function previousScheduledDay(d){if(!d)return null;return [...new Set([...STUDY,...GENERAL,...FINAL,'2027-02-28'])].sort().reverse().find(date=>date<d)||null;}
 function updatePreviousDayButton(){const prev=previousScheduledDay(selected),button=$('prevDay');button.disabled=!prev;button.title=prev?'Voltar para '+datePt(prev):'Primeiro dia do calendário';button.setAttribute('aria-label',prev?'Dia anterior: '+datePt(prev):'Não há dia anterior programado');}
 function updateNextDayButton(){const next=nextScheduledDay(selected),button=$('nextDay');button.disabled=!next;button.title=next?'Avançar para '+datePt(next):'Último dia do calendário';button.setAttribute('aria-label',next?'Próximo dia: '+datePt(next):'Não há próximo dia programado');}
-function openDay(d){if(!canView())return;const t=dayType(d);if(!isScheduled(d))return;selected=d;month=d.slice(0,7);show('day');updatePreviousDayButton();updateNextDayButton();$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('dayTag').className='tag '+(t==='general'||t==='final'?'red':'');$('dayTag').textContent={study:'ESTUDO DIÁRIO',general:'SIMULADO GERAL',final:'SIMULADO PRÉ-PROVA',exam:'PROVA OBJETIVA'}[t];$('dayHint').textContent={study:'',general:'SIMULADO GERAL DO CONTEÚDO ACUMULADO',final:'SOMENTE SIMULADOS E CORREÇÃO',exam:'DIA DA PROVA'}[t];$('planTopic').value=sharedValue('day_'+d,getDay(d).topic||'');$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=sharedValue('sim_'+d,getDay(d).generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('generalFeedback').textContent='';$('studyFeedback').textContent='';renderPendingNotes();updateStudyButton();clearQuizForm();renderQuizzes();renderDaySections();}
+function openDay(d){if(!canView())return;const t=dayType(d);if(!isScheduled(d))return;selected=d;month=d.slice(0,7);show('day');updatePreviousDayButton();updateNextDayButton();$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('dayTag').className='tag '+(t==='study'?'study-tag':t==='general'||t==='final'?'red':'');$('dayTag').textContent={study:'ESTUDO DIÁRIO',general:'SIMULADO GERAL',final:'SIMULADO PRÉ-PROVA',exam:'PROVA OBJETIVA'}[t];$('dayHint').textContent={study:'',general:'SIMULADO GERAL DO CONTEÚDO ACUMULADO',final:'SOMENTE SIMULADOS E CORREÇÃO',exam:'DIA DA PROVA'}[t];$('planTopic').value=sharedValue('day_'+d,getDay(d).topic||'');$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=sharedValue('sim_'+d,getDay(d).generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('generalFeedback').textContent='';$('studyFeedback').textContent='';renderPendingNotes();updateStudyButton();clearQuizForm();renderQuizzes();renderDaySections();}
 function renderDaySections(){const t=dayType(selected),study=t==='study';$('pendingSection').classList.toggle('hidden',!study||!own());$('studyTime').closest('.field').classList.toggle('hidden',!own());$('completeStudy').classList.toggle('hidden',!own());$('generalContentSection').classList.toggle('hidden',!hasSimContent(selected));$('studySection').classList.toggle('hidden',!study);$('quizSection').classList.toggle('hidden',t==='exam'||!own());$('quizReviewField').classList.toggle('hidden',study);$('quizTitle').textContent=t==='general'?'SIMULADO GERAL':t==='final'?'SIMULADO PRÉ-PROVA':'SIMULADO DO DIA';}
 function updateStudyButton(){const day=getDay(selected),done=!!day.studied;$('studyTime').disabled=done;$('completeStudy').className='btn '+(done?'done':'green');$('completeStudy').textContent=done?`ESTUDO CONCLUÍDO (${formatStudyMinutes(studyMinutes(selected,day))}) — DESFAZER`:'FINALIZAR ESTUDO'}
 function renderQuizRows(){const arr=[...subjects,{id:'legacy',name:'REGISTRO ANTIGO SEM DIVISÃO'}];$('quizSubjects').innerHTML=arr.map(s=>`<div class="quizrow ${s.id==='legacy'?'hidden':''}" data-srow="${s.id}"><span class="subjectname">${s.name}</span><input type="number" data-count="${s.id}" min="0" max="1000" step="1" placeholder="0" aria-label="Questões ${s.name}"><input type="number" data-correct="${s.id}" min="0" max="1000" step="1" placeholder="0" aria-label="Acertos ${s.name}"><output data-errors="${s.id}">0</output></div>`).join('')}
@@ -683,7 +689,7 @@ function splitMaterialLinks(value,defaultKind='estudo',context=value,offset=0){
   if(match.index>pos)parts.push({text:text.slice(pos,match.index)});
   const pdf=/(^|\.)drive\.google\.com$/i.test(parsed.hostname)||/(^|\.)docs\.google\.com$/i.test(parsed.hostname)||/\.pdf$/i.test(parsed.pathname);
   const kind=materialLinkKind(String(context),offset+match.index,defaultKind);
-  parts.push({text:pdf?(kind==='simulado'?'📄 Abrir Simulado!':'📄 Abrir PDF de Estudo!'):url,url});pos=match.index+url.length;
+  parts.push({text:kind==='estudo'?'ACESSAR MATERIAL DE ESTUDO!':(pdf?'📄 Abrir Simulado!':url),url});pos=match.index+url.length;
  }
  if(pos<text.length)parts.push({text:text.slice(pos)});return parts;
 }
