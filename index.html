@@ -240,6 +240,15 @@ body[data-active-profile=eloisa]{--accent:#e88fbc;--accent-soft:#fceef5;--accent
 .site-hero::before,.site-hero::after{display:none;content:none}
 .site-hero-image{display:block;width:100%;height:auto;max-height:none;object-fit:contain;filter:none;margin:0}
 .pdf-content-preview strong,.note-format-preview strong,.pastitem strong{font-weight:800}
+/* V15: cores das matérias, independentes da cor do perfil. */
+.pdf-content-preview [data-materia="pt"]{--materia-cor:#397fc5}
+.pdf-content-preview [data-materia="mrl"]{--materia-cor:#dc852f}
+.pdf-content-preview [data-materia="leg"]{--materia-cor:#c34242}
+.pdf-content-preview [data-materia="inf"]{--materia-cor:#c7a62d}
+.pdf-content-preview [data-materia="esp"]{--materia-cor:#398558}
+.pdf-content-preview .materia-tarja{display:block;width:100%;box-sizing:border-box;padding:6px 9px;margin:4px 0;border-radius:5px;background:var(--materia-cor);color:#fff;text-align:center;font-weight:800;line-height:1.3;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.75);white-space:normal;overflow-wrap:anywhere}
+.pdf-content-preview .materia-seta{color:var(--materia-cor);font-weight:900;font-size:1.12em;line-height:1}
+
 .note-format-preview{margin-top:8px;padding:9px 10px;border:1px solid #d5d5d9;border-radius:5px;background:#fafafa;color:#233137;font-size:13px;line-height:1.44;white-space:pre-wrap;overflow-wrap:anywhere}
 .note-format-preview a{color:#155b9e;text-decoration:underline}
 /* V10 — tarja de identificação do perfil ativo */
@@ -690,16 +699,36 @@ function initMaterialEditors(){
 }
 // Renderização segura: mantém o Markdown original nos registros e no Firebase.
 // **texto** e __texto__ são exibidos em negrito; HTML colado permanece texto literal.
-function appendFormatted(parent,value,defaultKind='estudo',autoHeadings=true,links=true){
- const text=String(value??'');
- const subject=/^([ \t]*)((?:[🟦🟧🟥🟪🟨🟩]\s*)?(?:LÍNGUA PORTUGUESA|PORTUGUÊS|MATEMÁTICA E RLM|MATEMÁTICA E RACIOCÍNIO LÓGICO|RACIOCÍNIO LÓGICO\/MATEMÁTICA|RLM|NOÇÕES DE LEGISLAÇÃO|LEGISLAÇÃO|NOÇÕES DE DIREITOS HUMANOS|DIREITOS HUMANOS|NOÇÕES DE INFORMÁTICA|INFORMÁTICA|CONHECIMENTOS ESPECÍFICOS|ESPECÍFICOS|AGENTE DE POLÍCIA JUDICIAL|REDAÇÃO))([ \t]*)$/iu;
+ // Identifica títulos inteiros, sem modificar o texto salvo.
+ function materiaHeading(line){
+  const title=line.trim().replace(/^#{1,6}[ \t]+/u,'').replace(/^(?:\*\*|__)(.*)(?:\*\*|__)$/u,'$1').trim();
+  const name=title.replace(/^[🟦🟧🟥🟪🟨🟩]\s*/u,'').normalize('NFD').replace(/\p{M}/gu,'').toUpperCase().replace(/\s+/g,' ').trim();
+  const aliases={
+   'LINGUA PORTUGUESA':'pt','PORTUGUES':'pt',
+   'RACIOCINIO LOGICO E MATEMATICA':'mrl','RACIOCINIO LOGICO/MATEMATICA':'mrl','RACIOCINIO LOGICO / MATEMATICA':'mrl','MATEMATICA E RACIOCINIO LOGICO':'mrl','MATEMATICA E RLM':'mrl','RLM':'mrl',
+   'NOCOES DE LEGISLACAO':'leg','LEGISLACAO':'leg','INFORMATICA':'inf','NOCOES DE INFORMATICA':'inf',
+   'CONHECIMENTOS ESPECIFICOS':'esp','ESPECIFICOS':'esp'
+  };
+  const id=Object.prototype.hasOwnProperty.call(aliases,name)?aliases[name]:null;
+  return id?{id,title}:null;
+ }
+ function appendFormatted(parent,value,defaultKind='estudo',autoHeadings=true,links=true,initialMateria=null){
+  const text=String(value??'');
+  let activeMateria=initialMateria, colorArrow=false;
+  const subject=/^([ \t]*)((?:[🟦🟧🟥🟪🟨🟩]\s*)?(?:LÍNGUA PORTUGUESA|PORTUGUÊS|MATEMÁTICA E RLM|MATEMÁTICA E RACIOCÍNIO LÓGICO|RACIOCÍNIO LÓGICO\/MATEMÁTICA|RLM|NOÇÕES DE LEGISLAÇÃO|LEGISLAÇÃO|NOÇÕES DE DIREITOS HUMANOS|DIREITOS HUMANOS|NOÇÕES DE INFORMÁTICA|INFORMÁTICA|CONHECIMENTOS ESPECÍFICOS|ESPECÍFICOS|AGENTE DE POLÍCIA JUDICIAL|REDAÇÃO))([ \t]*)$/iu;
  const label=/^([ \t]*)(PDF DE ESTUDO:|SIMULADO DIÁRIO:|SIMULADO GERAL:)(.*)$/iu;
  function appendSpan(target,chunk,offset){
   if(!chunk)return;
   const parts=links?splitMaterialLinks(chunk,defaultKind,text,offset):[{text:chunk}];
   for(const part of parts){
    if(part.url){const a=document.createElement('a');a.href=part.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=part.text;a.title=part.url;target.appendChild(a);}
-   else target.appendChild(document.createTextNode(part.text));
+       else if(colorArrow&&part.text.includes('➜')){
+     const pos=part.text.indexOf('➜');
+     if(pos)target.appendChild(document.createTextNode(part.text.slice(0,pos)));
+     const arrow=document.createElement('span');arrow.className='materia-seta';arrow.dataset.materia=activeMateria;arrow.textContent='➜';target.appendChild(arrow);
+     if(pos+1<part.text.length)target.appendChild(document.createTextNode(part.text.slice(pos+1)));
+     colorArrow=false;
+    }else target.appendChild(document.createTextNode(part.text));
   }
  }
  function inline(target,chunk,offset){
@@ -715,14 +744,23 @@ function appendFormatted(parent,value,defaultKind='estudo',autoHeadings=true,lin
   }
   appendSpan(target,chunk.slice(cursor),offset+cursor);
  }
- let offset=0;
- for(const [i,line] of text.split('\n').entries()){
-  if(i)parent.appendChild(document.createTextNode('\n'));
-  const m=autoHeadings?(line.match(label)||line.match(subject)):null;
-  if(m){appendSpan(parent,m[1],offset);const strong=document.createElement('strong');inline(strong,m[2],offset+m[1].length);parent.appendChild(strong);inline(parent,m[3],offset+m[1].length+m[2].length);}
-  else inline(parent,line,offset);
-  offset+=line.length+1;
- }
+  let offset=0, previousHeading=false;
+  for(const [i,line] of text.split('\n').entries()){
+   const heading=autoHeadings?materiaHeading(line):null;
+   if(i&&!heading&&!previousHeading)parent.appendChild(document.createTextNode('\n'));
+   if(heading){
+    activeMateria=heading.id;
+    const bar=document.createElement('strong');bar.className='materia-tarja';bar.dataset.materia=heading.id;bar.textContent=heading.title;parent.appendChild(bar);
+   }else{
+    // A seta herda a última matéria do texto ou a matéria da página aberta.
+    colorArrow=!!(autoHeadings&&activeMateria&&/^\s*(?:#{1,6}\s+)?\s*➜\s*CONTE[ÚU]DO\s+(?:DO\s+)?EDITAL\b/iu.test(line.replace(/\*\*|__/g,'')));
+    const m=autoHeadings?(line.match(label)||line.match(subject)):null;
+    if(m){appendSpan(parent,m[1],offset);const strong=document.createElement('strong');inline(strong,m[2],offset+m[1].length);parent.appendChild(strong);inline(parent,m[3],offset+m[1].length+m[2].length);}
+    else inline(parent,line,offset);
+   }
+   previousHeading=!!heading;
+   offset+=line.length+1;
+  }
 }
 function formattedNoteHtml(value){const el=document.createElement('span');appendFormatted(el,value,'estudo',false,false);return el.innerHTML;}
 function refreshNotePreview(id){const editor=$(id),preview=$(id+'FormatPreview');if(!preview)return;preview.replaceChildren();appendFormatted(preview,editor.value,'estudo',false,false);preview.classList.toggle('hidden',!preview.querySelector('strong'));}
@@ -730,7 +768,7 @@ function initNotePreviews(){for(const id of ['pendingNotes','quizReview']){const
 function refreshMaterialPreview(id){
  const ui=pdfEditors.get(id);if(!ui)return;const {editor,preview,edit,hint}=ui;editor.readOnly=!CONTENT_ADMIN;hint.textContent='';
  preview.replaceChildren();
- appendFormatted(preview,editor.value,id==='generalTopic'?'simulado':'estudo');
+ appendFormatted(preview,editor.value,id==='generalTopic'?'simulado':'estudo',true,true,id==='editalPlan'?selectedEdital:null);
  // A exibição formatada funciona também quando não há links.
  const showPreview=!CONTENT_ADMIN||!!editor.value.trim();
  editor.classList.toggle('hidden',showPreview);preview.classList.toggle('hidden',!showPreview);edit.classList.toggle('hidden',!showPreview||!CONTENT_ADMIN);hint.classList.toggle('hidden',showPreview&&CONTENT_ADMIN);
