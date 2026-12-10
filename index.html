@@ -231,7 +231,7 @@ body[data-active-profile=eloisa]{--accent:#e88fbc;--accent-soft:#fceef5;--accent
 .sync-indicator{display:inline-flex;align-items:center;justify-content:center;color:#919198;flex:0 0 24px;cursor:help;}
 .sync-indicator[data-state="ok"]{color:#68bc80;}.sync-indicator[data-state="busy"]{color:#e8bd36;}.sync-indicator[data-state="error"]{color:#ef7373;}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
-#editalRef:empty,#dayHint:empty,.pdf-link-hint{display:none!important;}
+#editalRef:empty,.pdf-link-hint{display:none!important;}
 @media(max-width:790px){.compact-sync{justify-content:center;}.compact-sync .cloud-btn{font-size:11px;}}
 
 
@@ -263,7 +263,6 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
 @media(max-width:430px){.day.general small,.day.final small,.day.rest small{font-size:7px;letter-spacing:0}}
 
 /* V16 — identidade do perfil no estudo diário e na navegação. */
-#dayView #dayTag.study-tag{color:var(--accent);background:#242426;border-color:var(--accent)}
 #dayView .day-nav .next-day{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #dayView .day-nav .next-day:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--accent-ink);filter:brightness(.92)}
 #dayView .day-nav .next-day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -344,8 +343,7 @@ body:not(.admin-stats) .profile-tab:not([data-profile="taina"]){display:none}
    <div class="day-nav"><button id="backMonth" class="back" type="button">← VOLTAR AO MÊS</button>
     <button id="prevDay" class="back next-day" type="button">← DIA ANTERIOR</button>
     <button id="nextDay" class="back next-day" type="button">PRÓXIMO DIA →</button></div>
-   <div class="detailhead"><h2 id="dayTitle"></h2><span id="dayTag" class="tag"></span></div>
-   <p class="hint" id="dayHint"></p>
+   <div class="detailhead"><h2 id="dayTitle"></h2></div>
    <section class="block" id="studySection"><div class="blockhead"><h3>CONTEÚDO DO DIA</h3></div>
     <div class="field"><textarea aria-label="Conteúdo do dia" id="planTopic" rows="4" placeholder="Registre o conteúdo reservado para este dia"></textarea></div>
     <div class="field" style="margin-top:12px;max-width:240px"><label for="studyTime">TEMPO ESTUDADO</label><input type="text" id="studyTime" placeholder="Ex.: 1h30 ou 45min" autocomplete="off" maxlength="18"></div>
@@ -635,7 +633,7 @@ function nextScheduledDay(d){if(!d)return null;return [...new Set([...STUDY,...G
 function previousScheduledDay(d){if(!d)return null;return [...new Set([...STUDY,...GENERAL,...FINAL,'2027-02-28'])].sort().reverse().find(date=>date<d)||null;}
 function updatePreviousDayButton(){const prev=previousScheduledDay(selected),button=$('prevDay');button.disabled=!prev;button.title=prev?'Voltar para '+datePt(prev):'Primeiro dia do calendário';button.setAttribute('aria-label',prev?'Dia anterior: '+datePt(prev):'Não há dia anterior programado');}
 function updateNextDayButton(){const next=nextScheduledDay(selected),button=$('nextDay');button.disabled=!next;button.title=next?'Avançar para '+datePt(next):'Último dia do calendário';button.setAttribute('aria-label',next?'Próximo dia: '+datePt(next):'Não há próximo dia programado');}
-function openDay(d){if(!canView())return;const t=dayType(d);if(!isScheduled(d))return;selected=d;month=d.slice(0,7);show('day');updatePreviousDayButton();updateNextDayButton();$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('dayTag').className='tag '+(t==='study'?'study-tag':t==='general'||t==='final'?'red':'');$('dayTag').textContent={study:'ESTUDO DIÁRIO',general:'SIMULADO GERAL',final:'SIMULADO PRÉ-PROVA',exam:'PROVA OBJETIVA'}[t];$('dayHint').textContent={study:'',general:'SIMULADO GERAL DO CONTEÚDO ACUMULADO',final:'SOMENTE SIMULADOS E CORREÇÃO',exam:'DIA DA PROVA'}[t];$('planTopic').value=sharedValue('day_'+d,getDay(d).topic||'');$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=sharedValue('sim_'+d,getDay(d).generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('generalFeedback').textContent='';$('studyFeedback').textContent='';renderPendingNotes();updateStudyButton();clearQuizForm();renderQuizzes();renderDaySections();}
+function openDay(d){if(!canView())return;const t=dayType(d);if(!isScheduled(d))return;selected=d;month=d.slice(0,7);show('day');updatePreviousDayButton();updateNextDayButton();$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('planTopic').value=sharedValue('day_'+d,getDay(d).topic||'');$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=sharedValue('sim_'+d,getDay(d).generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('generalFeedback').textContent='';$('studyFeedback').textContent='';renderPendingNotes();updateStudyButton();clearQuizForm();renderQuizzes();renderDaySections();}
 function renderDaySections(){const t=dayType(selected),study=t==='study';$('pendingSection').classList.toggle('hidden',!study||!own());$('studyTime').closest('.field').classList.toggle('hidden',!own());$('completeStudy').classList.toggle('hidden',!own());$('generalContentSection').classList.toggle('hidden',!hasSimContent(selected));$('studySection').classList.toggle('hidden',!study);$('quizSection').classList.toggle('hidden',t==='exam'||!own());$('quizReviewField').classList.toggle('hidden',study);$('quizTitle').textContent=t==='general'?'SIMULADO GERAL':t==='final'?'SIMULADO PRÉ-PROVA':'SIMULADO DO DIA';}
 function updateStudyButton(){const day=getDay(selected),done=!!day.studied;$('studyTime').disabled=done;$('completeStudy').className='btn '+(done?'done':'green');$('completeStudy').textContent=done?`ESTUDO CONCLUÍDO (${formatStudyMinutes(studyMinutes(selected,day))}) — DESFAZER`:'FINALIZAR ESTUDO'}
 function renderQuizRows(){const arr=[...subjects,{id:'legacy',name:'REGISTRO ANTIGO SEM DIVISÃO'}];$('quizSubjects').innerHTML=arr.map(s=>`<div class="quizrow ${s.id==='legacy'?'hidden':''}" data-srow="${s.id}"><span class="subjectname">${s.name}</span><input type="number" data-count="${s.id}" min="0" max="1000" step="1" placeholder="0" aria-label="Questões ${s.name}"><input type="number" data-correct="${s.id}" min="0" max="1000" step="1" placeholder="0" aria-label="Acertos ${s.name}"><output data-errors="${s.id}">0</output></div>`).join('')}
